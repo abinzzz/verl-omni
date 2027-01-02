@@ -50,7 +50,7 @@ requirements.
 | Diffusion-DPO (V1 sync — default) | `examples/dpo_trainer/qwen_image/run_qwen_image_online_dpo_lora_v1.sh` | 4×GPU |
 | DiffusionNFT (V1 sync — default) | `examples/diffusionnft_trainer/qwen_image/run_qwen_image_ocr_lora_v1.sh` | 4×GPU |
 | [DiffusionART](../algo/diffusionart.md) (LoRA, V1 sync; GPU smoke e2e) | `examples/diffusionart_trainer/qwen_image/run_qwen_image_ocr_lora.sh` | 4×GPU (planned) |
-| [DualGRPO](../algo/dualgrpo.md) (V1 sync LoRA joint; v0 full-weight AR-only and joint async reward) | `examples/dualgrpo_trainer/qwen_image/run_qwen_image_lora_v1.sh`; v0 `run_qwen_image_ar_grpo.sh`, `run_qwen_image_async_reward.sh` | V1 LoRA / v0 AR-only: 4×GPU; v0 async reward: 6×GPU (4 actor/rollout + 2 async reward) |
+| [DualGRPO](../algo/dualgrpo.md) (V1 sync LoRA joint, GPU smoke e2e; v0 full-weight AR-only and joint async reward) | `examples/dualgrpo_trainer/qwen_image/run_qwen_image_lora_v1.sh`; v0 `run_qwen_image_ar_grpo.sh`, `run_qwen_image_async_reward.sh` | V1 LoRA / v0 AR-only: 4×GPU; v0 async reward: 6×GPU (4 actor/rollout + 2 async reward); LoRA smoke: 4×GPU |
 
 **Reward model:** `Qwen/Qwen3-VL-8B-Instruct` (OCR VLM judge, TP=4 colocated).
 DualGRPO joint training scores the DiT with
@@ -366,6 +366,16 @@ a supported recipe until that validation lands.
 
 ## Omni-Modality Models
 
+### Fish Realtime1-Mini-Thinker
+
+| Property | Detail |
+|----------|--------|
+| **Hugging Face ID** | `fishaudio/realtime1-mini-thinker` |
+| **Modality** | Audio and text input, text output |
+| **Training** | Full-parameter GRPO with FSDP2, including the audio encoder and projections |
+| **Rollout** | Single-stage vLLM-Omni with tensor parallelism |
+| **Recipe** | [AudioMCQ GRPO](../examples/fish_realtime1/grpo_trainer_fish_realtime1.md), [Temporal LALM GRPO](../examples/fish_realtime1/grpo_trainer_fish_realtime1.md#temporal-audio-reasoning) |
+
 ### Qwen3-Omni-30B-A3B Thinker
 
 | Property | Detail |
@@ -387,7 +397,7 @@ For version requirements and detailed setup instructions, see
 | Trainer | Example script | GPU config |
 |---------|---------------|------------|
 | GSPO (text) | `examples/gspo_trainer/qwen3_omni/run_qwen3_omni_thinker_gspo_lora_v1.sh` | 4×H100/H200 80GB |
-| GSPO (full, VeOmni 0.1.14; text/image) | `examples/gspo_trainer/qwen3_omni/run_qwen3_omni_thinker_gspo_veomni.sh` | 2×8 GPU (recipe default) |
+| GSPO (full, VeOmni; text/image) | `examples/gspo_trainer/qwen3_omni/run_qwen3_omni_thinker_gspo_veomni.sh` | 2×8 GPU (recipe default) |
 | GSPO (image) | `examples/gspo_trainer/qwen3_omni/run_qwen3_omni_thinker_gspo_lora_mmk12_v1.sh` | 4×H100/H200 80GB |
 | GSPO (AVQA, NPU) | `examples/gspo_trainer/qwen3_omni/run_qwen3_omni_thinker_gspo_avqa_v1.sh` | 16×NPU (Atlas 800T A3) |
 | Offline DPO (LoRA) | `examples/dpo_trainer/qwen3_omni/run_qwen3_omni_omni_preference_lora.sh` | 4×H800 |
@@ -472,6 +482,7 @@ reward (`avqa`, `mmk12` rule-based, or `gsm8k` via `data_source="openai/gsm8k"`)
 | MiniMax-H3-Image | Audio-free MiniMax H3 DiT (6-step PDD) | Qwen3-VL |
 | BAGEL | Unified MM | — |
 | Qwen3-Omni-30B | Omni MoE | Qwen3 |
+| Fish Realtime1-Mini-Thinker | Audio-conditioned MoE (Thinker) | Qwen3.5 MoE |
 | MiniCPM-o 4.5 | Omni-modality AR (Thinker) | MiniCPM-o |
 | Qwen3-TTS-12Hz-0.6B | Talker + code2wav | Qwen3 |
 
@@ -506,26 +517,26 @@ trainer's README in `examples/`.
 
 ## Which Trainer for Which Model?
 
-| Algorithm | Qwen-Image | Qwen-Image-Edit | SD3.5 | Boogu-Image | FLUX.1-dev | Cosmos3 | Wan2.2 | LTX-2.3 | MiniMax-H3 | MiniMax-H3-Image | BAGEL | Qwen3-Omni | MiniCPM-o 4.5 | Qwen3-TTS |
-|-----------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| GRPO | — | — | — | — | — | — | — | — | — | — | — | — | — | GPU ✅ |
-| Flow-GRPO | NPU ✅<br>GPU ✅ | NPU ✅<br>GPU ✅ | GPU ✅ | GPU ✅ | — | GPU ✅ | — | NPU ✅<br>GPU ✅ | NPU ✅<br>GPU ✅<br>MLU ✅ | — | GPU ✅ | — | — | — |
-| Flow-DPPO | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| [TempFlow-GRPO](../algo/tempflowgrpo.md) | — | — | GPU recipe (FSDP2 LoRA) | — | — | — | — | — | — | — | — | — | — | — |
-| GRPO-Guard | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Mix-GRPO | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| DanceGRPO | — | — | — | — | NPU ✅ | — | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — |
-| DPO | NPU ✅<br>GPU ✅ | — | GPU ✅ | — | — | — | — | — | — | — | — | GPU ✅ | GPU ✅ | — |
-| DiffusionNFT | NPU ✅<br>GPU ✅ | — | — | GPU ✅ | — | — | — | — | NPU ✅ (T2VA)<br>GPU ✅ | GPU ✅ | — | — | — | — |
-| OmniNFT | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — |
-| [CRD](../algo/crd.md) | — | — | GPU ✅ (Medium LoRA, FSDP2) | — | — | — | — | — | — | — | — | — | — | — |
-| [DGPO](../algo/dgpo.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — |
-| [DiffusionART](../algo/diffusionart.md) | GPU smoke e2e | — | — | — | — | — | — | WIP | — | — | — | — | — | — |
-| [DualGRPO](../algo/dualgrpo.md) | Manual smoke (V1 LoRA / v0) | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| [AWM](../algo/awm.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — |
-| [DiffusionOPD](../algo/diffusion_opd.md) (incl. MOPD) | — | — | GPU ✅ | — | — | — | — | NPU ✅ | — | — | — | — | — | — |
-| [DanceOPD](../algo/danceopd.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — |
-| GSPO (incl. OPD) | — | — | — | — | — | — | — | — | — | — | — | NPU ✅<br>GPU ✅ | GPU ✅ | — |
+| Algorithm | Qwen-Image | Qwen-Image-Edit | SD3.5 | Boogu-Image | FLUX.1-dev | Cosmos3 | Wan2.2 | LTX-2.3 | MiniMax-H3 | MiniMax-H3-Image | BAGEL | Qwen3-Omni | MiniCPM-o 4.5 | Qwen3-TTS | Fish Realtime1-Mini-Thinker |
+|-----------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| GRPO | — | — | — | — | — | — | — | — | — | — | — | — | — | GPU ✅ | GPU ✅ |
+| Flow-GRPO | NPU ✅<br>GPU ✅ | NPU ✅<br>GPU ✅ | GPU ✅ | GPU ✅ | — | GPU ✅ | — | NPU ✅<br>GPU ✅ | NPU ✅<br>GPU ✅<br>MLU ✅ | — | GPU ✅ | — | — | — | — |
+| Flow-DPPO | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| [TempFlow-GRPO](../algo/tempflowgrpo.md) | — | — | GPU recipe (FSDP2 LoRA) | — | — | — | — | — | — | — | — | — | — | — | — |
+| GRPO-Guard | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Mix-GRPO | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| DanceGRPO | — | — | — | — | NPU ✅ | — | NPU ✅<br>GPU ✅ | — | — | — | — | — | — | — | — |
+| DPO | NPU ✅<br>GPU ✅ | — | GPU ✅ | — | — | — | — | — | — | — | — | GPU ✅ | GPU ✅ | — | — |
+| DiffusionNFT | NPU ✅<br>GPU ✅ | — | — | GPU ✅ | — | — | — | — | NPU ✅ (T2VA)<br>GPU ✅ | GPU ✅ | — | — | — | — | — |
+| OmniNFT | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — |
+| [CRD](../algo/crd.md) | — | — | GPU ✅ (Medium LoRA, FSDP2) | — | — | — | — | — | — | — | — | — | — | — | — |
+| [DGPO](../algo/dgpo.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
+| [DiffusionART](../algo/diffusionart.md) | GPU smoke e2e | — | — | — | — | — | — | WIP | — | — | — | — | — | — | — |
+| [DualGRPO](../algo/dualgrpo.md) | GPU smoke e2e | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| [AWM](../algo/awm.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
+| [DiffusionOPD](../algo/diffusion_opd.md) (incl. MOPD) | — | — | GPU ✅ | — | — | — | — | NPU ✅ | — | — | — | — | — | — | — |
+| [DanceOPD](../algo/danceopd.md) | — | — | GPU ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
+| GSPO (incl. OPD) | — | — | — | — | — | — | — | — | — | — | — | NPU ✅<br>GPU ✅ | GPU ✅ | — | — |
 
 HunyuanImage-3.0 (MixGRPO / SRPO) appears on the project README as Planned or
 WIP and does not yet have a ready-to-run recipe, so it is omitted from the

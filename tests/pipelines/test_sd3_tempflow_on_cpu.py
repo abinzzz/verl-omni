@@ -41,6 +41,7 @@ def _make_settings(start, end):
         external_lib=None,
         algo=DiffusionRolloutAlgoConfig(noise_level=0.8, sde_window_size=1, sde_window_range=[start, end]),
         pipeline=DiffusionPipelineConfig(num_inference_steps=6, guidance_scale=1.0),
+        condition_row_fields=[],
     )
 
 
